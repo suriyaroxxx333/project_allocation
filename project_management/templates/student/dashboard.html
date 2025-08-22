@@ -1,0 +1,112 @@
+<!-- templates/student/dashboard.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div class="container">
+        <h1 class="display-5 fw-bold">Student Dashboard</h1>
+        <p class="lead">Select projects and submit your reports</p>
+    </div>
+</div>
+
+<div class="container">
+    {% if student_project %}
+    <div class="card mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Your Selected Project</h5>
+            <span class="badge bg-{% if student_project.submission_date %}success{% else %}warning{% endif %}">
+                {% if student_project.submission_date %}Submitted{% else %}Pending Submission{% endif %}
+            </span>
+        </div>
+        <div class="card-body">
+            <h4>{{ student_project.title }}</h4>
+            <p>{{ student_project.description }}</p>
+            
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Due Date:</span>
+                        <strong>{{ student_project.due_date }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Submission Status:</span>
+                        <strong>
+                            {% if student_project.report_filename %}
+                            Submitted on {{ student_project.submission_date }}
+                            {% else %}
+                            Not submitted
+                            {% endif %}
+                        </strong>
+                    </div>
+                    {% if student_project.marks is not none %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Your Marks:</span>
+                        <strong class="text-success">{{ student_project.marks }}/100</strong>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="col-md-6">
+                    {% if not student_project.report_filename %}
+                    <form method="POST" action="/student/submit_report" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label">Upload Project Report (PDF only)</label>
+                            <input class="form-control" type="file" name="report" accept=".pdf" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Submit Report</button>
+                    </form>
+                    {% else %}
+                    <div class="text-center">
+                        <a href="/view_report/{{ student_project.report_filename }}" target="_blank" class="btn btn-success mb-2">
+                            <i class="bi bi-download"></i> View Submitted Report
+                        </a>
+                        <p class="text-muted small">Submitted on {{ student_project.submission_date }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h5>You haven't selected a project yet!</h5>
+        <p class="mb-0">Browse available projects below and select one to start working.</p>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Available Projects</h5>
+        </div>
+        <div class="card-body">
+            {% if available_projects %}
+            <div class="row">
+                {% for project in available_projects %}
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ project.title }}</h5>
+                            <p class="card-text">{{ project.description }}</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="badge bg-light text-dark">
+                                    <i class="bi bi-calendar"></i> Due: {{ project.due_date }}
+                                </span>
+                                {% if not student_project %}
+                                <form method="POST" action="/student/select_project">
+                                    <input type="hidden" name="project_id" value="{{ project.id }}">
+                                    <button type="submit" class="btn btn-sm btn-primary">Select Project</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-center text-muted">No available projects at the moment</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

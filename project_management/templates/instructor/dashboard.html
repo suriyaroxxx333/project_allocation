@@ -1,0 +1,156 @@
+<!-- templates/instructor/dashboard.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div class="container">
+        <h1 class="display-5 fw-bold">Instructor Dashboard</h1>
+        <p class="lead">Manage projects and evaluate student submissions</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <i class="bi bi-journal-bookmark"></i>
+                <h3>{{ projects|length }}</h3>
+                <p>Total Projects</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <i class="bi bi-file-earmark-check"></i>
+                <h3>{{ submissions|length }}</h3>
+                <p>Submissions</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <i class="bi bi-people"></i>
+                <h3>{{ unique_students }}</h3>
+                <p>Students Engaged</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Add New Project</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="/instructor/add_project">
+                        <div class="mb-3">
+                            <label class="form-label">Project Title</label>
+                            <input type="text" class="form-control" name="title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Due Date</label>
+                            <input type="date" class="form-control" name="due_date" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Project</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Your Projects</h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% if projects %}
+                    <div class="list-group">
+                        {% for project in projects %}
+                        <div class="list-group-item project-card">
+                            <div class="d-flex justify-content-between">
+                                <h6>{{ project.title }}</h6>
+                                <a href="/instructor/delete_project/{{ project.id }}" class="text-danger">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                            <p class="mb-1 text-muted small">{{ project.description|truncate(100) }}</p>
+                            <div class="d-flex justify-content-between mt-2">
+                                <span class="badge bg-info">
+                                    <i class="bi bi-person-check"></i> {{ project.submission_count }} submissions
+                                </span>
+                                <span class="text-muted small">Due: {{ project.due_date }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted">No projects created yet</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Student Submissions</h5>
+        </div>
+        <div class="card-body">
+            {% if submissions %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Project</th>
+                            <th>Submission Date</th>
+                            <th>Report</th>
+                            <th>Marks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in submissions %}
+                        <tr class="submission-row">
+                            <td>{{ sub.student_name }}</td>
+                            <td>{{ sub.title }}</td>
+                            <td>{{ sub.submission_date }}</td>
+                            <td>
+                                {% if sub.report_filename %}
+                                <a href="/view_report/{{ sub.report_filename }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> View Report
+                                </a>
+                                {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if sub.marks is not none %}
+                                <span class="badge bg-success">{{ sub.marks }}/100</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Not graded</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="/instructor/update_marks" class="d-flex">
+                                    <input type="hidden" name="submission_id" value="{{ sub.id }}">
+                                    <input type="number" name="marks" class="form-control form-control-sm" style="width: 80px;" 
+                                           min="0" max="100" value="{{ sub.marks or '' }}" placeholder="Marks" required>
+                                    <button type="submit" class="btn btn-sm btn-primary ms-2">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-center text-muted">No submissions yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
